@@ -3,6 +3,9 @@
    SO’STUDIO — ACCUEIL
    ===================================== */
 
+const { renderSyncIndicator } = await import(
+    "./sync.js?v=" + window.APP_VERSION
+);
 const {
     readData,
     dateKey,
@@ -799,7 +802,30 @@ export function render(container) {
                        Aucun sujet renseigné pour cette semaine.
                    </p>`
             }
-        `;
+                `;
+
+        /* INDICATEUR DE SYNCHRONISATION */
+
+        let indicator = container.querySelector(
+            "#studio-sync-indicator"
+        );
+
+        if (!indicator) {
+            indicator = document.createElement("p");
+
+            indicator.id = "studio-sync-indicator";
+            indicator.setAttribute("role", "status");
+
+            indicator.style.cssText = `
+                text-align:center;
+                font-size:11px;
+                margin:8px 0 0;
+            `;
+
+            week.after(indicator);
+        }
+
+        renderSyncIndicator(indicator);
     }
 
     /* NAVIGATION MENSUELLE */
