@@ -270,8 +270,8 @@ export function render(container) {
             }
 
             .rs-card-date {
-                background: #5C88AE;
-                color: white;
+    background: var(--rs-month-color, #5C88AE);
+    color: var(--rs-month-text, #FFFFFF);
                 width: 100%;
                 text-align: center;
                 font-size: 16px;
@@ -480,7 +480,33 @@ export function render(container) {
 
         period.textContent = `${MONTHS[month]} ${year}`;
 
-        const palette = getMonthColors(data, month);
+        const firstColor = palette.colors?.[0];
+
+const primary = /^#[0-9a-f]{6}$/i.test(firstColor || "")
+    ? firstColor
+    : "#5C88AE";
+
+const rgb = [1, 3, 5].map(i => {
+    const value = parseInt(primary.slice(i, i + 2), 16) / 255;
+
+    return value <= 0.04045
+        ? value / 12.92
+        : ((value + 0.055) / 1.055) ** 2.4;
+});
+
+const luminance =
+    0.2126 * rgb[0] +
+    0.7152 * rgb[1] +
+    0.0722 * rgb[2];
+
+container.style.setProperty(
+    "--rs-month-color", primary
+);
+
+container.style.setProperty(
+    "--rs-month-text",
+    luminance > 0.179 ? "#111111" : "#FFFFFF"
+);
 
         colors.innerHTML = "";
 
