@@ -2,7 +2,9 @@
 /* =====================================
    SO’STUDIO — RÉGLAGES
    ===================================== */
-
+const { renderBackupSettings } = await import(
+    "./sauvegarde.js?v=" + window.APP_VERSION
+);
 const {
     readData,
     updateData,
@@ -487,4 +489,11 @@ export function render(container) {
         .after(printContainer);
 
     renderPrintSettings(printContainer);
+   /* RUBRIQUE SAUVEGARDE */
+
+const backupContainer = document.createElement("div");
+
+printContainer.after(backupContainer);
+
+renderBackupSettings(backupContainer);
 }
