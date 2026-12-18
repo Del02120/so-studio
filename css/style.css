@@ -261,3 +261,32 @@ textarea {
         font-size: 11px;
     }
 }
+
+/* =====================================
+   AJUSTEMENT DE LA PALETTE VISUELLE
+   ===================================== */
+
+:root {
+    --fond: #F8F7F4;
+    --carte: #FFFFFF;
+    --texte: #343A40;
+    --texte-secondaire: #666A70;
+    --bordure: #E6E3DF;
+    --ombre: 0 4px 18px rgba(0, 0, 0, 0.04);
+}
+
+/* TITRES ANTHRACITE */
+
+#app-content h2,
+#app-content h3 {
+    color: #343A40;
+}
+
+/* BANDEAUX DES MOIS */
+
+#app-content .yt-month h3 {
+    background: #5C88AE;
+    color: #FFFFFF;
+    font-size: 19px;
+    font-weight: 700;
+}
