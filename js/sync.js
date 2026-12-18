@@ -375,3 +375,54 @@ export async function initializeSync(user) {
         );
     }
 }
+/* INDICATEUR DE SYNCHRONISATION */
+
+export function renderSyncIndicator(element) {
+    const status = getSyncStatus();
+
+    let label = "✓ Données synchronisées";
+    let color = "#638774";
+
+    if (status.running) {
+        label = "↻ Synchronisation en cours…";
+        color = "#5C88AE";
+    } else if (status.conflicts) {
+        label = "⚠ Conflit de synchronisation";
+        color = "#B45D65";
+    } else if (status.pending || status.error) {
+        label = "☁ Synchronisation en attente";
+        color = "#A17D38";
+    }
+
+    element.textContent = label;
+    element.style.color = color;
+}
+
+/* ACTUALISATION DE L'INDICATEUR */
+
+window.addEventListener("sostudio-sync-status", () => {
+    const indicator = document.getElementById(
+        "studio-sync-indicator"
+    );
+
+    if (indicator) renderSyncIndicator(indicator);
+});
+
+/* REPRISE AUTOMATIQUE DE LA SYNCHRONISATION */
+
+window.addEventListener("online", () => {
+    if (ownerId) syncNow();
+});
+
+setInterval(() => {
+    const status = getSyncStatus();
+
+    if (
+        ownerId &&
+        navigator.onLine &&
+        !status.running &&
+        status.pending > status.conflicts
+    ) {
+        syncNow();
+    }
+}, 30000);
