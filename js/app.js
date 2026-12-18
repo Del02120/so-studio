@@ -2,7 +2,7 @@
 /* =====================================
    SO’STUDIO — NAVIGATION PRINCIPALE
    ===================================== */
-
+let studioUser = null;
 const VERSION = window.APP_VERSION;
 
 const content = document.getElementById("app-content");
@@ -98,7 +98,7 @@ buttons.forEach(button => {
 let navigationId = 0;
 
 async function openPage(page) {
-
+    if (!studioUser) return;
     if (!Object.hasOwn(pages, page)) {
         page = "accueil";
     }
@@ -160,4 +160,44 @@ window.SoStudio = {
 
 /* OUVERTURE DE L'APPLICATION */
 
-openPage("accueil");
+async function startStudio() {
+    const main = document.getElementById("app-content");
+    const nav = document.getElementById("bottom-nav");
+
+    nav.style.display = "none";
+
+    main.innerHTML = "<p>Connexion à So’Studio…</p>";
+
+    try {
+        const { getStudioUser, renderLogin } = await import(
+            "./auth.js?v=" + window.APP_VERSION
+        );
+
+        async function enterStudio(user) {
+            studioUser = user;
+            nav.style.removeProperty("display");
+            await openPage("accueil");
+        }
+
+        try {
+            const user = await getStudioUser();
+
+            if (user) {
+                await enterStudio(user);
+            } else {
+                renderLogin(main, enterStudio);
+            }
+        } catch (error) {
+            renderLogin(main, enterStudio);
+            main.querySelector("#studio-message").textContent =
+                error.message;
+        }
+
+    } catch (error) {
+        console.error(error);
+        main.textContent =
+            "Connexion indisponible. Actualise la page.";
+    }
+}
+
+startStudio();
