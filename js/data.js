@@ -3,46 +3,21 @@
    SO’STUDIO — GESTION DES DONNÉES
    ===================================== */
 
-const STORAGE_KEY = "sostudio_data_v1";
-
-/* STRUCTURE DES DONNÉES */
-
-function emptyData() {
-    return {
-        youtube: {},
-        reseaux: {},
-        idees: [],
-        reglages: {
-            couleurs: {}
-        }
-    };
-}
+const { readSyncedData, writeSyncedData } = await import(
+    "./sync.js?v=" + window.APP_VERSION
+);
 
 /* LECTURE */
 
 export function readData() {
-
-    const saved = localStorage.getItem(STORAGE_KEY);
-
-    if (!saved) {
-        return emptyData();
-    }
-
-    return JSON.parse(saved);
+    return readSyncedData();
 }
 
 /* ENREGISTREMENT */
 
 export function writeData(data) {
-
-    localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(data)
-    );
-
-    return data;
+    return writeSyncedData(data);
 }
-
 /* MODIFICATION */
 
 export function updateData(callback) {
