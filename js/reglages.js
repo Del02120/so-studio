@@ -2,6 +2,9 @@
 /* =====================================
    SO’STUDIO — RÉGLAGES
    ===================================== */
+const { renderAccountSettings } = await import(
+    "./compte.js?v=" + window.APP_VERSION
+);
 const { renderBackupSettings } = await import(
     "./sauvegarde.js?v=" + window.APP_VERSION
 );
@@ -496,4 +499,12 @@ const backupContainer = document.createElement("div");
 printContainer.after(backupContainer);
 
 renderBackupSettings(backupContainer);
+   
+/* RUBRIQUE MON COMPTE */
+
+const accountContainer = document.createElement("div");
+
+backupContainer.after(accountContainer);
+
+renderAccountSettings(accountContainer);
 }
