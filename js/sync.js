@@ -426,3 +426,68 @@ setInterval(() => {
         syncNow();
     }
 }, 30000);
+/* GESTION DES CONFLITS */
+
+export function getSyncConflicts() {
+    return Object.entries(state.pending)
+        .filter(([id, entry]) =>
+            Number(state.base[id]?.revision || 0) !==
+            entry.expected
+        )
+        .map(([id, entry]) => ({
+            id: id,
+            kind: entry.kind,
+            key: entry.doc_key,
+            local: entry.payload,
+            remote: state.base[id]?.payload || {
+                deleted: true
+            },
+            revision: Number(state.base[id]?.revision || 0),
+            stamp: entry.stamp
+        }));
+}
+
+export async function resolveSyncConflict(conflict, choice) {
+    await syncNow();
+
+    if (lastError) {
+        throw new Error("Connexion nécessaire.");
+    }
+
+    const entry = state.pending[conflict.id];
+
+    if (!entry) return;
+
+    const revision = Number(
+        state.base[conflict.id]?.revision || 0
+    );
+
+    if (
+        revision !== conflict.revision ||
+        entry.stamp !== conflict.stamp
+    ) {
+        throw new Error(
+            "Le contenu a encore été modifié. Vérifie les deux versions."
+        );
+    }
+
+    const pending = { ...state.pending };
+
+    if (choice === "remote") {
+        delete pending[conflict.id];
+    } else if (choice === "local") {
+        pending[conflict.id] = {
+            ...entry,
+            expected: revision,
+            stamp: crypto.randomUUID()
+        };
+    } else {
+        return;
+    }
+
+    saveState({ ...state, pending });
+
+    publishStatus();
+
+    await syncNow();
+}
