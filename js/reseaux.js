@@ -480,7 +480,9 @@ export function render(container) {
 
         period.textContent = `${MONTHS[month]} ${year}`;
 
-        const firstColor = palette.colors?.[0];
+        const palette = getMonthColors(data, month);
+
+const firstColor = palette.colors?.[0];
 
 const primary = /^#[0-9a-f]{6}$/i.test(firstColor || "")
     ? firstColor
