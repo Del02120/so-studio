@@ -10,7 +10,9 @@ const {
 } = await import(
     `./data.js?v=${window.APP_VERSION}`
 );
-
+const { renderPrintSettings } = await import(
+    `./impression.js?v=${window.APP_VERSION}`
+);
 /* PALETTES PAR DÉFAUT */
 
 function defaultPalette(month) {
@@ -474,5 +476,15 @@ export function render(container) {
         }
     });
 
-    loadMonth();
+        loadMonth();
+
+    /* RUBRIQUE IMPRESSION */
+
+    const printContainer =
+        document.createElement("div");
+
+    container.querySelector("#settings-colors")
+        .after(printContainer);
+
+    renderPrintSettings(printContainer);
 }
