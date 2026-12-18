@@ -194,3 +194,39 @@ export async function saveRemoteCover(key, image) {
 
     folders.delete(folder);
 }
+/* INVENTAIRE DES COUVERTURES */
+
+export async function listCoverKeys() {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (error || !data.session) {
+        throw new Error("Connexion nécessaire.");
+    }
+
+    const root = data.session.user.id;
+
+    const { data: months, error: listError } =
+        await supabase.storage
+            .from(BUCKET)
+            .list(root, { limit: 100 });
+
+    if (listError) throw listError;
+
+    const keys = [];
+
+    for (const month of months) {
+        if (!/^\d{4}-\d{2}$/.test(month.name)) continue;
+
+        const files = await listCovers(
+            root + "/" + month.name
+        );
+
+        for (const file of files) {
+            if (/^\d{4}-\d{2}-\d{2}\.jpg$/.test(file.name)) {
+                keys.push(file.name.replace(".jpg", ""));
+            }
+        }
+    }
+
+    return keys.sort();
+}
