@@ -3,6 +3,8 @@
    SO’STUDIO — NAVIGATION PRINCIPALE
    ===================================== */
 let studioUser = null;
+let studioSync = null;
+
 const VERSION = window.APP_VERSION;
 
 const content = document.getElementById("app-content");
@@ -99,6 +101,7 @@ let navigationId = 0;
 
 async function openPage(page) {
     if (!studioUser) return;
+       await studioSync.syncNow();
     if (!Object.hasOwn(pages, page)) {
         page = "accueil";
     }
@@ -173,8 +176,13 @@ async function startStudio() {
             "./auth.js?v=" + window.APP_VERSION
         );
 
-        async function enterStudio(user) {
-            studioUser = user;
+        studioSync = await import(
+    "./sync.js?v=" + window.APP_VERSION
+);
+
+async function enterStudio(user) {
+    await studioSync.initializeSync(user);
+    studioUser = user;
             nav.style.removeProperty("display");
             await openPage("accueil");
         }
