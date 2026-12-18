@@ -163,7 +163,7 @@ export async function getRemoteCover(key) {
 
 /* ENREGISTREMENT ET SUPPRESSION */
 
-export async function saveRemoteCover(key, image) {
+export async function saveRemoteCover(key, image, overwrite = true) {
     const { folder, path } = await coverLocation(key);
 
     let result;
@@ -180,7 +180,7 @@ export async function saveRemoteCover(key, image) {
         result = await supabase.storage
             .from(BUCKET)
             .upload(path, blob, {
-                upsert: true,
+               upsert: overwrite,
                 contentType: "image/jpeg",
                 cacheControl: "0"
             });
