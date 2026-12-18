@@ -2,7 +2,13 @@
 /* =====================================
    SO’STUDIO — RÉSEAUX SOCIAUX
    ===================================== */
-
+const {
+    compressCover,
+    getRemoteCover,
+    saveRemoteCover
+} = await import(
+    "./covers.js?v=" + window.APP_VERSION
+);
 const {
     readData,
     updateData,
@@ -115,34 +121,21 @@ async function coverOperation(mode, action) {
 }
 
 export async function getCover(key) {
-
-    return await coverOperation(
-        "readonly",
-        store => store.get(key)
-    ) || "";
+    return getRemoteCover(key);
 }
 
 async function saveCover(key, image) {
-
-    return coverOperation(
-        "readwrite",
-        store => image
-            ? store.put(image, key)
-            : store.delete(key)
-    );
+    try {
+        return await saveRemoteCover(key, image);
+    } catch (error) {
+        console.error(error);
+        alert("Impossible d’enregistrer ou de supprimer la couverture. Vérifie ta connexion.");
+        throw error;
+    }
 }
 
 function readImage(file) {
-
-    return new Promise((resolve, reject) => {
-
-        const reader = new FileReader();
-
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error);
-
-        reader.readAsDataURL(file);
-    });
+    return compressCover(file);
 }
 
 /* FICHE VIDE */
