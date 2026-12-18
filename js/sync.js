@@ -133,3 +133,245 @@ export function readSyncedData() {
 
     return structuredClone(data);
 }
+/* ENREGISTREMENT DES MODIFICATIONS */
+
+export function writeSyncedData(data) {
+    if (!ownerId) {
+        throw new Error("Synchronisation non initialisée.");
+    }
+
+    const before = packData(readSyncedData());
+    const after = packData(data);
+
+    const pending = { ...state.pending };
+
+    const keys = new Set([
+        ...Object.keys(before),
+        ...Object.keys(after)
+    ]);
+
+    let changed = false;
+
+    for (const id of keys) {
+        if (same(before[id], after[id])) continue;
+
+        const doc = after[id] || {
+            kind: before[id].kind,
+            doc_key: before[id].doc_key,
+            payload: { deleted: true }
+        };
+
+        pending[id] = {
+            ...doc,
+            expected: pending[id]?.expected ??
+                Number(state.base[id]?.revision || 0),
+            stamp: crypto.randomUUID()
+        };
+
+        changed = true;
+    }
+
+    if (changed) {
+        saveState({ ...state, pending });
+
+        if (running) {
+            running.then(() => syncNow());
+        } else {
+            syncNow();
+        }
+    }
+
+    return data;
+}
+
+/* RÉCUPÉRATION DEPUIS SUPABASE */
+
+async function pullRemote() {
+    const base = {};
+    let offset = 0;
+
+    while (true) {
+        const { data, error } = await supabase
+            .from(TABLE)
+            .select("kind,doc_key,payload,revision")
+            .eq("owner_id", ownerId)
+            .order("kind")
+            .order("doc_key")
+            .range(offset, offset + 99);
+
+        if (error) throw error;
+
+        for (const doc of data) {
+            base[documentId(doc.kind, doc.doc_key)] = doc;
+        }
+
+        if (data.length < 100) break;
+
+        offset += 100;
+    }
+
+    saveState({ ...state, base });
+}
+
+/* CONFIRMATION DES ENREGISTREMENTS */
+
+function acknowledge(id, entry, row) {
+    const base = { ...state.base };
+    const pending = { ...state.pending };
+
+    if (row) {
+        base[id] = row;
+    } else {
+        delete base[id];
+    }
+
+    if (pending[id]?.stamp === entry.stamp) {
+        delete pending[id];
+    } else if (pending[id]) {
+        pending[id] = {
+            ...pending[id],
+            expected: Number(row?.revision || 0)
+        };
+    }
+
+    saveState({ base, pending });
+}
+
+/* ENVOI VERS SUPABASE */
+
+async function performSync() {
+    await pullRemote();
+
+    let attempted = false;
+
+    for (const id of Object.keys(state.pending)) {
+        const entry = state.pending[id];
+        const remote = state.base[id];
+
+        if (!entry) continue;
+
+        if (
+            same(remote?.payload, entry.payload) ||
+            (!remote && entry.payload.deleted)
+        ) {
+            acknowledge(id, entry, remote);
+            continue;
+        }
+
+        const revision = Number(remote?.revision || 0);
+
+        if (revision !== entry.expected) continue;
+
+        const values = {
+            owner_id: ownerId,
+            kind: entry.kind,
+            doc_key: entry.doc_key,
+            payload: entry.payload,
+            revision: revision + 1,
+            updated_at: new Date().toISOString()
+        };
+
+        attempted = true;
+
+        let result;
+
+        if (!remote) {
+            result = await supabase
+                .from(TABLE)
+                .insert(values)
+                .select("kind,doc_key,payload,revision")
+                .single();
+        } else {
+            result = await supabase
+                .from(TABLE)
+                .update(values)
+                .eq("owner_id", ownerId)
+                .eq("kind", entry.kind)
+                .eq("doc_key", entry.doc_key)
+                .eq("revision", revision)
+                .select("kind,doc_key,payload,revision")
+                .maybeSingle();
+        }
+
+        if (result.error) {
+            if (result.error.code === "23505") continue;
+            throw result.error;
+        }
+
+        if (result.data) {
+            acknowledge(id, entry, result.data);
+        }
+    }
+
+    if (attempted) await pullRemote();
+
+    return Object.keys(state.pending).length === 0;
+}
+
+/* ÉTAT DE LA SYNCHRONISATION */
+
+let running = null;
+let lastError = null;
+
+export function getSyncStatus() {
+    const entries = Object.entries(state.pending);
+
+    return {
+        running: Boolean(running),
+        pending: entries.length,
+        conflicts: entries.filter(([id, entry]) =>
+            Number(state.base[id]?.revision || 0) !==
+            entry.expected
+        ).length,
+        error: lastError
+    };
+}
+
+function publishStatus() {
+    window.dispatchEvent(
+        new CustomEvent("sostudio-sync-status", {
+            detail: getSyncStatus()
+        })
+    );
+}
+
+export function syncNow() {
+    if (!ownerId) return Promise.resolve(false);
+
+    if (running) return running;
+
+    lastError = null;
+
+    running = performSync()
+        .catch(error => {
+            console.error("SoStudio sync :", error);
+            lastError = "Synchronisation indisponible.";
+            return false;
+        })
+        .finally(() => {
+            running = null;
+            publishStatus();
+        });
+
+    publishStatus();
+
+    return running;
+}
+
+/* INITIALISATION */
+
+export async function initializeSync(user) {
+    initializeLocal(user);
+
+    const hasCache = Boolean(
+        localStorage.getItem(storageKey())
+    );
+
+    const ok = await syncNow();
+
+    if (!ok && !hasCache) {
+        throw new Error(
+            "Impossible de récupérer tes données."
+        );
+    }
+}
