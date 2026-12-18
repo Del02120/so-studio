@@ -2,6 +2,9 @@
    SO’STUDIO — SAUVEGARDE
    ===================================== */
 
+const { renderClosureSettings } = await import(
+    "./cloture.js?v=" + window.APP_VERSION
+);
 const { readBackup, restoreBackup } = await import(
     "./restauration.js?v=" + window.APP_VERSION
 );
@@ -101,6 +104,7 @@ export function renderBackupSettings(container) {
     Restaurer une sauvegarde
 </button>
             <p id="backup-message" aria-live="polite"></p>
+            <div id="backup-cloture"></div>
         </div>
     `;
 
@@ -180,4 +184,10 @@ restoreInput.addEventListener("change", async () => {
         restoreButton.disabled = false;
     }
 });
+
+   /* CLÔTURE ANNUELLE */
+
+renderClosureSettings(
+    container.querySelector("#backup-cloture")
+);
 }
