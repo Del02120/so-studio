@@ -12,7 +12,9 @@ const {
 } = await import(
     `./data.js?v=${window.APP_VERSION}`
 );
-
+const { renderGallery } = await import(
+    `./galerie.js?v=${window.APP_VERSION}`
+);
 /* ÉTATS D'AVANCEMENT */
 
 const states = [
@@ -471,6 +473,62 @@ export function render(container) {
     const period = container.querySelector(".rs-period");
     const colors = container.querySelector(".rs-colors");
     const dialog = container.querySelector(".rs-dialog");
+   
+/* CHOIX DE LA VUE */
+
+let view = "production";
+
+const viewSwitch = document.createElement("div");
+
+viewSwitch.style.cssText = `
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 24px;
+`;
+
+viewSwitch.innerHTML = `
+    <button type="button"
+            class="btn-primary"
+            data-view="production"
+            aria-pressed="true">
+        Production
+    </button>
+
+    <button type="button"
+            class="btn-secondary"
+            data-view="galerie"
+            aria-pressed="false">
+        Galerie du mois
+    </button>
+`;
+
+content.before(viewSwitch);
+
+const viewButtons =
+    viewSwitch.querySelectorAll("button");
+
+viewButtons.forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        view = button.dataset.view;
+
+        viewButtons.forEach(item => {
+
+            const active = item.dataset.view === view;
+
+            item.className = active
+                ? "btn-primary"
+                : "btn-secondary";
+
+            item.setAttribute("aria-pressed", active);
+        });
+
+        draw();
+    });
+});
+
 
     /* AFFICHAGE DU MOIS */
 
@@ -526,6 +584,31 @@ container.style.setProperty(
         const colorLabel = document.createElement("span");
         colorLabel.textContent = palette.name;
         colors.appendChild(colorLabel);
+
+/* AFFICHAGE DE LA GALERIE */
+
+if (view === "galerie") {
+
+    const galleryHost = document.createElement("div");
+
+    content.replaceChildren(galleryHost);
+
+    renderGallery(galleryHost, {
+        year,
+        month,
+        data,
+        getCover,
+        onOpen: openPost
+    }).catch(error => {
+
+        console.warn("Erreur galerie :", error);
+
+        galleryHost.textContent =
+            "Impossible d’afficher la galerie.";
+    });
+
+    return;
+}
 
         content.innerHTML = "";
 
