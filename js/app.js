@@ -99,9 +99,9 @@ buttons.forEach(button => {
 
 let navigationId = 0;
 
-async function openPage(page) {
+async function openPage(page, refresh = true) {
     if (!studioUser) return;
-       await studioSync.syncNow();
+    if (refresh) await studioSync.syncNow();
     if (!Object.hasOwn(pages, page)) {
         page = "accueil";
     }
@@ -184,7 +184,7 @@ async function enterStudio(user) {
     await studioSync.initializeSync(user);
     studioUser = user;
             nav.style.removeProperty("display");
-            await openPage("accueil");
+            await openPage("accueil", false);
         }
 
         try {
