@@ -27,7 +27,8 @@ export async function closedYearOptions() {
     const dates = [
         ...Object.keys(data.youtube),
         ...Object.keys(data.reseaux),
-        ...covers
+...Object.keys(data.reglages.exceptionsCouleurs || {}),
+...covers
     ];
 
     const currentYear = new Date().getFullYear();
@@ -55,7 +56,11 @@ export async function inspectYear(year) {
         reseaux: Object.keys(data.reseaux).filter(
             key => key.startsWith(prefix)
         ).length,
-
+exceptions: Object.keys(
+    data.reglages.exceptionsCouleurs || {}
+).filter(
+    key => key.startsWith(prefix)
+).length,
         covers: covers.filter(
             key => key.startsWith(prefix)
         ).length
@@ -84,7 +89,15 @@ export async function closeYear(year) {
             }
         }
     }
+for (const key of Object.keys(
+    data.reglages.exceptionsCouleurs || {}
+)) {
 
+    if (key.startsWith(prefix)) {
+
+        delete data.reglages.exceptionsCouleurs[key];
+    }
+}
     writeData(data);
 
     if (!await syncNow()) {
@@ -171,7 +184,8 @@ export function renderClosureSettings(container) {
                 "Clôture de " + year + "\n\n" +
                 count.youtube + " séances YouTube\n" +
                 count.reseaux + " contenus Réseaux\n" +
-                count.covers + " couvertures\n\n" +
+                count.covers + " couvertures\n" +
+count.exceptions + " exceptions de couleurs\n\n" +
                 "As-tu imprimé ou sauvegardé ce que tu souhaites conserver ?\n\n" +
                 "Pour confirmer la suppression, écris " + year
             );
@@ -188,7 +202,8 @@ export function renderClosureSettings(container) {
             if (
                 remaining.youtube ||
                 remaining.reseaux ||
-                remaining.covers
+remaining.exceptions ||
+remaining.covers
             ) {
                 throw new Error("Clôture incomplète.");
             }
