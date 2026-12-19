@@ -37,13 +37,24 @@ function describe(payload, kind) {
     }
 
     if (kind === "reglages") {
-        return Object.entries(value.couleurs || {})
-            .map(([month, palette]) =>
-                "Mois " + month + " : " +
-                (palette.name || "") + " " +
-                (palette.colors || []).join(", ")
-            ).join("\n") || "Aucune couleur personnalisée";
-    }
+
+    const palettes = Object.entries(value.couleurs || {})
+        .map(([month, palette]) =>
+            "Mois " + month + " : " +
+            (palette.name || "") + " " +
+            (palette.colors || []).join(", ")
+        ).join("\n");
+
+    const exceptions = Object.entries(
+        value.exceptionsCouleurs || {}
+    ).map(([key, month]) =>
+        key + " → Palette du mois " + month
+    ).join("\n");
+
+    return (palettes || "Aucune couleur personnalisée") +
+        "\n\nExceptions :\n" +
+        (exceptions || "Aucune exception");
+}
 
     const statuses = kind === "youtube"
         ? ["Envisagée", "Préparée", "Filmée", "Montée", "Publiée"]
