@@ -77,7 +77,26 @@ export async function readBackup(file) {
             throw new Error("Réglage de couleur invalide.");
         }
     }
+const exceptions = backup.data.reglages.exceptionsCouleurs;
 
+if (exceptions !== undefined) {
+
+    if (!isObject(exceptions)) {
+        throw new Error("Exceptions de couleurs invalides.");
+    }
+
+    for (const [key, month] of Object.entries(exceptions)) {
+
+        if (
+            !validDate(key) ||
+            !Number.isInteger(month) ||
+            month < 1 ||
+            month > 12
+        ) {
+            throw new Error("Exception de couleur invalide.");
+        }
+    }
+}
     for (const [key, image] of Object.entries(backup.covers)) {
         if (
             !validDate(key) ||
@@ -139,7 +158,19 @@ export async function restoreBackup(backup) {
             restoredData++;
         }
     }
+data.reglages.exceptionsCouleurs ||= {};
 
+for (const [key, month] of Object.entries(
+    backup.data.reglages.exceptionsCouleurs || {}
+)) {
+
+    if (!Object.hasOwn(data.reglages.exceptionsCouleurs, key)) {
+
+        data.reglages.exceptionsCouleurs[key] = month;
+
+        restoredData++;
+    }
+}
     writeData(data);
 
     if (!await syncNow()) {
