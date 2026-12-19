@@ -2,6 +2,9 @@
 /* =====================================
    SO’STUDIO — RÉSEAUX SOCIAUX
    ===================================== */
+const { paletteMonthForDate } = await import(
+    "./exceptions.js?v=" + window.APP_VERSION
+);
 const {
     compressCover,
     getRemoteCover,
@@ -673,7 +676,32 @@ if (view === "galerie") {
     function postHTML(date, data) {
 
         const key = dateKey(date);
+const datePalette = getMonthColors(
+    data,
+    paletteMonthForDate(data, date)
+);
 
+const firstColor = datePalette.colors?.[0];
+
+const primary = /^#[0-9a-f]{6}$/i.test(firstColor || "")
+    ? firstColor
+    : "#5C88AE";
+
+const rgb = [1, 3, 5].map(i => {
+    const value = parseInt(primary.slice(i, i + 2), 16) / 255;
+
+    return value <= 0.04045
+        ? value / 12.92
+        : ((value + 0.055) / 1.055) ** 2.4;
+});
+
+const luminance =
+    0.2126 * rgb[0] +
+    0.7152 * rgb[1] +
+    0.0722 * rgb[2];
+
+const textColor =
+    luminance > 0.179 ? "#111111" : "#FFFFFF";
         const post = data.reseaux[key] || emptyPost();
 
         const state = states[post.status] || states[0];
@@ -684,7 +712,10 @@ if (view === "galerie") {
         });
 
         return `
-            <button class="rs-card" data-date="${key}">
+            <button class="rs-card"
+        data-date="${key}"
+        style="--rs-month-color:${primary};
+               --rs-month-text:${textColor};">
 
                 <span class="rs-card-date">
                     ${day.charAt(0).toUpperCase() + day.slice(1)}
