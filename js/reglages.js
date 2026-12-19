@@ -2,6 +2,10 @@
 /* =====================================
    SO’STUDIO — RÉGLAGES
    ===================================== */
+
+const { renderExceptionSettings } = await import(
+    "./exceptions.js?v=" + window.APP_VERSION
+);
 const { renderAccountSettings } = await import(
     "./compte.js?v=" + window.APP_VERSION
 );
@@ -482,16 +486,25 @@ export function render(container) {
     });
 
         loadMonth();
+   
+/* RUBRIQUE EXCEPTIONS DE COULEURS */
 
+const exceptionContainer = document.createElement("div");
+
+container.querySelector("#settings-colors")
+    .after(exceptionContainer);
+
+renderExceptionSettings(exceptionContainer);
+   
     /* RUBRIQUE IMPRESSION */
 
     const printContainer =
         document.createElement("div");
 
-    container.querySelector("#settings-colors")
-        .after(printContainer);
+    exceptionContainer.after(printContainer);
 
     renderPrintSettings(printContainer);
+   
    /* RUBRIQUE SAUVEGARDE */
 
 const backupContainer = document.createElement("div");
