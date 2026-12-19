@@ -388,6 +388,25 @@ export function render(container) {
         for (let m = firstMonth; m < firstMonth + 6; m++) {
 
             const dates = youtubeDates(year, m);
+           const weeks = new Map();
+
+for (const date of dates) {
+
+    const monday = new Date(date);
+
+    monday.setDate(
+        monday.getDate() -
+        (monday.getDay() + 6) % 7
+    );
+
+    const key = monday.getTime();
+
+    if (!weeks.has(key)) {
+        weeks.set(key, {});
+    }
+
+    weeks.get(key)[date.getDay()] = date;
+}
 
             const section = document.createElement("section");
 
@@ -395,23 +414,31 @@ export function render(container) {
                 "yt-month" + (m === month ? " yt-current" : "");
 
             section.innerHTML = `
-                <h3>${MONTHS[m]}</h3>
-                <div class="yt-days">
-                    ${[3, 6].map(day => `
-                        <div class="yt-column">
+    <h3>${MONTHS[m]}</h3>
 
-                            <div class="yt-column-title">
-                                ${day === 3 ? "MERCREDI" : "SAMEDI"}
-                            </div>
+    <div class="yt-days"
+         style="display:grid;
+                grid-template-columns:repeat(2,minmax(0,1fr));
+                align-items:stretch;">
 
-                            ${dates.filter(d => d.getDay() === day)
-                                .map(d => entryHTML(d, data))
-                                .join("")}
+        <div class="yt-column-title">MERCREDI</div>
 
-                        </div>
-                    `).join("")}
+        <div class="yt-column-title">SAMEDI</div>
+
+        ${Array.from(weeks.values()).map(week =>
+
+            [3, 6].map(day => `
+                <div class="yt-column">
+                    ${week[day]
+                        ? entryHTML(week[day], data)
+                        : ""}
                 </div>
-            `;
+            `).join("")
+
+        ).join("")}
+
+    </div>
+`;
 
             grid.appendChild(section);
         }
